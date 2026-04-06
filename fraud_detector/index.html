@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FraudShield — AI Financial Fraud Detector</title>
+  <meta name="description" content="Real-time AI-powered banking fraud detection dashboard. Monitor transactions, detect anomalies, and protect your accounts." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- ══════════════ HEADER ══════════════ -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">🛡️</span>
+        <div>
+          <span class="logo-text">FraudShield</span>
+          <span class="logo-sub">AI Financial Fraud Detector</span>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <!-- User selector -->
+        <div class="select-wrapper">
+          <select id="user-select">
+            <option value="all">All Users</option>
+          </select>
+        </div>
+
+        <!-- Detection buttons -->
+        <button id="btn-detect-ml"  class="btn btn-ml">
+          <span>⚡</span> Run ML Detection
+        </button>
+        <button id="btn-detect-llm" class="btn btn-llm">
+          <span>🤖</span> Run LLM Detection
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ══════════════ STATS BAR ══════════════ -->
+  <section class="stats-bar" id="stats-bar">
+    <div class="stat-card">
+      <span class="stat-value" id="stat-total">—</span>
+      <span class="stat-label">Total Transactions</span>
+    </div>
+    <div class="stat-card danger">
+      <span class="stat-value" id="stat-flagged">—</span>
+      <span class="stat-label">Fraud Alerts</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value" id="stat-volume">—</span>
+      <span class="stat-label">Total Volume</span>
+    </div>
+    <div class="stat-card warning">
+      <span class="stat-value" id="stat-rate">—</span>
+      <span class="stat-label">Fraud Rate</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value" id="stat-frozen">—</span>
+      <span class="stat-label">Frozen Accounts</span>
+    </div>
+  </section>
+
+  <!-- ══════════════ TRANSACTION CHECKER ══════════════ -->
+  <section class="checker-section">
+    <div class="checker-header" id="checker-toggle" onclick="toggleChecker()">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="checker-icon">🔍</span>
+        <div>
+          <div class="checker-title">Check Any Transaction</div>
+          <div class="checker-sub">Enter transaction details below to instantly check if it's fraudulent</div>
+        </div>
+      </div>
+      <span id="checker-caret" class="caret">▼</span>
+    </div>
+
+    <div id="checker-body" class="checker-body">
+      <div class="checker-form">
+        <!-- Row 1 -->
+        <div class="form-group">
+          <label class="form-label">Merchant Name</label>
+          <input id="chk-merchant" class="form-input" type="text"
+                 placeholder="e.g. Amazon, Swiss Bank Transfer" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Amount (USD)</label>
+          <div class="input-dollar">
+            <span>$</span>
+            <input id="chk-amount" class="form-input" type="number"
+                   min="0" step="0.01" placeholder="e.g. 15000" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select id="chk-category" class="form-input">
+            <option>Groceries</option>
+            <option>Food &amp; Drink</option>
+            <option>Shopping</option>
+            <option>Subscription</option>
+            <option>Fuel</option>
+            <option>Health</option>
+            <option>Transport</option>
+            <option>Utilities</option>
+            <option>Transfer</option>
+            <option>Gambling</option>
+            <option>Crypto</option>
+            <option>Travel</option>
+            <option>Luxury</option>
+            <option>Cash</option>
+          </select>
+        </div>
+        <!-- Row 2 -->
+        <div class="form-group">
+          <label class="form-label">Location</label>
+          <input id="chk-location" class="form-input" type="text"
+                 placeholder="e.g. New York, USA or Lagos, Nigeria" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Compare Against User</label>
+          <select id="chk-user" class="form-input">
+            <!-- populated by JS -->
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Detection Method</label>
+          <select id="chk-method" class="form-input">
+            <option value="llm">🤖 LLM (Gemini)</option>
+            <option value="ml">⚡ Isolation Forest (ML)</option>
+            <option value="both">🔀 Both (combined)</option>
+          </select>
+        </div>
+      </div>
+
+      <button id="chk-btn" class="btn btn-check" onclick="checkTransaction()">
+        <span id="chk-btn-icon">🔍</span>
+        <span id="chk-btn-text">Analyse Transaction</span>
+      </button>
+
+      <!-- Result card -->
+      <div id="chk-result" class="chk-result" style="display:none;"></div>
+    </div>
+  </section>
+
+  <!-- ══════════════ MAIN CONTENT ══════════════ -->
+  <main class="main">
+
+    <!-- ── LEFT: Transaction Feed ── -->
+    <section class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">Transaction Feed</h2>
+        <div class="filter-tabs">
+          <button class="tab active" data-filter="all">All</button>
+          <button class="tab" data-filter="flagged">🚨 Flagged Only</button>
+        </div>
+      </div>
+
+      <div id="loading" class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading transactions…</p>
+      </div>
+
+      <div id="txn-list" class="txn-list" style="display:none;"></div>
+    </section>
+
+    <!-- ── RIGHT: Alerts Sidebar ── -->
+    <aside class="sidebar">
+      <div class="panel-header">
+        <h2 class="panel-title">🚨 Active Alerts</h2>
+        <span class="badge" id="alert-badge">0</span>
+      </div>
+      <div id="alert-list" class="alert-list">
+        <p class="empty-state">Run detection to see alerts</p>
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- ══════════════ FRAUD MODAL ══════════════ -->
+  <div id="fraud-modal" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal">
+      <!-- Animated warning icon -->
+      <div class="modal-icon">
+        <div class="pulse-ring"></div>
+        <span>⚠️</span>
+      </div>
+
+      <h2 class="modal-title" id="modal-title">Fraud Alert Detected</h2>
+      <p class="modal-subtitle">Our AI flagged the following transaction as potentially fraudulent.</p>
+
+      <div class="modal-txn-card" id="modal-txn-card">
+        <!-- Populated by JS -->
+      </div>
+
+      <div class="modal-reason" id="modal-reason">
+        <!-- AI reason text -->
+      </div>
+
+      <p class="modal-question">Did <strong>you</strong> make this transaction?</p>
+
+      <div class="modal-actions">
+        <button class="btn btn-confirm" id="btn-confirm">
+          ✅ Yes — Clear Alert
+        </button>
+        <button class="btn btn-freeze" id="btn-freeze">
+          🔒 No — Freeze My Account
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ TOAST NOTIFICATION ══════════════ -->
+  <div id="toast" class="toast" style="display:none;"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
